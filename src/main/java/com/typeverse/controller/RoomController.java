@@ -3,9 +3,11 @@ package com.typeverse.controller;
 import com.typeverse.dto.*;
 import com.typeverse.entity.User;
 import com.typeverse.repository.UserRepository;
+import com.typeverse.runtime.ActiveRaceState;
 import com.typeverse.security.GuestTokenService;
 import com.typeverse.security.JwtService;
 import com.typeverse.security.PlayerAuthenticationInterceptor;
+import com.typeverse.service.RaceService;
 import com.typeverse.service.RoomService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -21,13 +23,16 @@ import java.util.Map;
 public class RoomController {
 
     private final RoomService roomService;
+    private final RaceService raceService;
     private final JwtService jwtService;
     private final UserRepository userRepository;
 
     public RoomController(RoomService roomService,
+                          RaceService raceService,
                           JwtService jwtService,
                           UserRepository userRepository) {
         this.roomService = roomService;
+        this.raceService = raceService;
         this.jwtService = jwtService;
         this.userRepository = userRepository;
     }
@@ -78,6 +83,30 @@ public class RoomController {
         return ResponseEntity.ok(Map.of(
                 "message", "Left room successfully",
                 "roomCode", roomCode.toUpperCase()
+        ));
+    }
+
+    @PostMapping("/{roomCode}/start")
+    public ResponseEntity<Map<String, Object>> startRace(
+            @PathVariable String roomCode,
+            HttpServletRequest request,
+            @AuthenticationPrincipal User currentUser) {
+        GuestTokenService.GuestPrincipal principal =
+                (GuestTokenService.GuestPrincipal) request.getAttribute(PlayerAuthenticationInterceptor.PLAYER_PRINCIPAL_ATTR);
+
+        String requestingPlayerId = (principal != null) ? principal.playerId() : null;
+        Long requestingUserId = resolveUserId(currentUser, request);
+        if (requestingUserId == null && principal != null) {
+            requestingUserId = principal.userId();
+        }
+
+        ActiveRaceState activeRace = raceService.startRace(roomCode, requestingPlayerId, requestingUserId);
+
+        return ResponseEntity.ok(Map.of(
+                "message", "Race started successfully",
+                "raceId", activeRace.getRaceId(),
+                "roomCode", activeRace.getRoomCode(),
+                "sentenceLength", activeRace.getSentence().length()
         ));
     }
 
