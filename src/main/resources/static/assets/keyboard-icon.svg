@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 393 200" fill="none">
+  <!-- Outer Keyboard Frame -->
+  <rect x="7" y="7" width="379" height="186" rx="34" ry="34" fill="none" stroke="currentColor" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" />
+
+  <!-- Row 1 (9 keys) -->
+  <rect x="31" y="30" width="30" height="27" rx="7" ry="7" fill="currentColor" />
+  <rect x="69" y="30" width="29" height="27" rx="7" ry="7" fill="currentColor" />
+  <rect x="107" y="30" width="29" height="27" rx="7" ry="7" fill="currentColor" />
+  <rect x="144" y="30" width="29" height="27" rx="7" ry="7" fill="currentColor" />
+  <rect x="181" y="30" width="29" height="27" rx="7" ry="7" fill="currentColor" />
+  <rect x="218" y="30" width="29" height="27" rx="7" ry="7" fill="currentColor" />
+  <rect x="256" y="30" width="29" height="27" rx="7" ry="7" fill="currentColor" />
+  <rect x="294" y="30" width="29" height="27" rx="7" ry="7" fill="currentColor" />
+  <rect x="332" y="30" width="29" height="27" rx="7" ry="7" fill="currentColor" />
+
+  <!-- Row 2 (8 keys) -->
+  <rect x="31" y="68" width="38" height="27" rx="7" ry="7" fill="currentColor" />
+  <rect x="77" y="68" width="29" height="27" rx="7" ry="7" fill="currentColor" />
+  <rect x="115" y="68" width="29" height="27" rx="7" ry="7" fill="currentColor" />
+  <rect x="154" y="68" width="29" height="27" rx="7" ry="7" fill="currentColor" />
+  <rect x="193" y="68" width="29" height="27" rx="7" ry="7" fill="currentColor" />
+  <rect x="232" y="68" width="29" height="27" rx="7" ry="7" fill="currentColor" />
+  <rect x="271" y="68" width="29" height="27" rx="7" ry="7" fill="currentColor" />
+  <rect x="310" y="68" width="51" height="27" rx="7" ry="7" fill="currentColor" />
+
+  <!-- Row 3 (7 keys) -->
+  <rect x="31" y="106" width="58" height="27" rx="7" ry="7" fill="currentColor" />
+  <rect x="98" y="106" width="29" height="27" rx="7" ry="7" fill="currentColor" />
+  <rect x="137" y="106" width="29" height="27" rx="7" ry="7" fill="currentColor" />
+  <rect x="176" y="106" width="29" height="27" rx="7" ry="7" fill="currentColor" />
+  <rect x="215" y="106" width="29" height="27" rx="7" ry="7" fill="currentColor" />
+  <rect x="254" y="106" width="29" height="27" rx="7" ry="7" fill="currentColor" />
+  <rect x="292" y="106" width="69" height="27" rx="7" ry="7" fill="currentColor" />
+
+  <!-- Row 4 (5 keys) -->
+  <rect x="31" y="144" width="29" height="27" rx="7" ry="7" fill="currentColor" />
+  <rect x="69" y="144" width="29" height="27" rx="7" ry="7" fill="currentColor" />
+  <rect x="107" y="144" width="176" height="27" rx="7" ry="7" fill="currentColor" />
+  <rect x="294" y="144" width="29" height="27" rx="7" ry="7" fill="currentColor" />
+  <rect x="332" y="144" width="29" height="27" rx="7" ry="7" fill="currentColor" />
+</svg>

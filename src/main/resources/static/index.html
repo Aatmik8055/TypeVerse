@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>TypeVerse - Multiplayer Typing Race</title>
+    <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+    <link rel="alternate icon" type="image/png" href="assets/favicon.png">
+    <link rel="stylesheet" href="css/styles.css?v=20261115_8">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script>
+        (function () {
+            try {
+                var savedTheme = localStorage.getItem('typeverse_theme') || localStorage.getItem('typing_race_theme') || 'dark';
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            } catch (e) { }
+        })();
+    </script>
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Top Navigation / Header -->
+        <header class="app-header">
+            <div class="logo" id="app-logo" style="cursor: pointer;">
+                <svg class="logo-mark" viewBox="0 0 393 200" fill="none" aria-hidden="true">
+                    <!-- Outer Keyboard Frame -->
+                    <rect x="7" y="7" width="379" height="186" rx="34" ry="34" fill="none" stroke="currentColor" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" />
+                    <!-- Row 1 (9 keys) -->
+                    <rect x="31" y="30" width="30" height="27" rx="7" ry="7" fill="currentColor" />
+                    <rect x="69" y="30" width="29" height="27" rx="7" ry="7" fill="currentColor" />
+                    <rect x="107" y="30" width="29" height="27" rx="7" ry="7" fill="currentColor" />
+                    <rect x="144" y="30" width="29" height="27" rx="7" ry="7" fill="currentColor" />
+                    <rect x="181" y="30" width="29" height="27" rx="7" ry="7" fill="currentColor" />
+                    <rect x="218" y="30" width="29" height="27" rx="7" ry="7" fill="currentColor" />
+                    <rect x="256" y="30" width="29" height="27" rx="7" ry="7" fill="currentColor" />
+                    <rect x="294" y="30" width="29" height="27" rx="7" ry="7" fill="currentColor" />
+                    <rect x="332" y="30" width="29" height="27" rx="7" ry="7" fill="currentColor" />
+                    <!-- Row 2 (8 keys) -->
+                    <rect x="31" y="68" width="38" height="27" rx="7" ry="7" fill="currentColor" />
+                    <rect x="77" y="68" width="29" height="27" rx="7" ry="7" fill="currentColor" />
+                    <rect x="115" y="68" width="29" height="27" rx="7" ry="7" fill="currentColor" />
+                    <rect x="154" y="68" width="29" height="27" rx="7" ry="7" fill="currentColor" />
+                    <rect x="193" y="68" width="29" height="27" rx="7" ry="7" fill="currentColor" />
+                    <rect x="232" y="68" width="29" height="27" rx="7" ry="7" fill="currentColor" />
+                    <rect x="271" y="68" width="29" height="27" rx="7" ry="7" fill="currentColor" />
+                    <rect x="310" y="68" width="51" height="27" rx="7" ry="7" fill="currentColor" />
+                    <!-- Row 3 (7 keys) -->
+                    <rect x="31" y="106" width="58" height="27" rx="7" ry="7" fill="currentColor" />
+                    <rect x="98" y="106" width="29" height="27" rx="7" ry="7" fill="currentColor" />
+                    <rect x="137" y="106" width="29" height="27" rx="7" ry="7" fill="currentColor" />
+                    <rect x="176" y="106" width="29" height="27" rx="7" ry="7" fill="currentColor" />
+                    <rect x="215" y="106" width="29" height="27" rx="7" ry="7" fill="currentColor" />
+                    <rect x="254" y="106" width="29" height="27" rx="7" ry="7" fill="currentColor" />
+                    <rect x="292" y="106" width="69" height="27" rx="7" ry="7" fill="currentColor" />
+                    <!-- Row 4 (5 keys) -->
+                    <rect x="31" y="144" width="29" height="27" rx="7" ry="7" fill="currentColor" />
+                    <rect x="69" y="144" width="29" height="27" rx="7" ry="7" fill="currentColor" />
+                    <rect x="107" y="144" width="176" height="27" rx="7" ry="7" fill="currentColor" />
+                    <rect x="294" y="144" width="29" height="27" rx="7" ry="7" fill="currentColor" />
+                    <rect x="332" y="144" width="29" height="27" rx="7" ry="7" fill="currentColor" />
+                </svg>
+                <span class="logo-text">Type<span class="highlight">Verse</span></span>
+            </div>
+            <div class="header-right">
+                <!-- Theme Toggle Button (Available in all screens) -->
+                <button id="header-theme-toggle" class="header-theme-btn" type="button" aria-label="Toggle Theme"
+                    title="Toggle Theme">
+                    <svg class="theme-icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <line x1="12" y1="1" x2="12" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="23"></line>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                        <line x1="1" y1="12" x2="3" y2="12"></line>
+                        <line x1="21" y1="12" x2="23" y2="12"></line>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                    </svg>
+                    <svg class="theme-icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                </button>
+
+                <!-- User Profile & Dropdown Navigation -->
+                <div id="user-badge" class="user-badge-container hidden">
+                    <button id="user-menu-trigger" class="user-menu-trigger" type="button" aria-haspopup="true"
+                        aria-expanded="false" title="Account Menu">
+                        <span class="user-avatar-icon">👤</span>
+                        <span id="user-display-name" class="user-display-name">Username</span>
+                        <span class="dropdown-arrow">▼</span>
+                    </button>
+
+                    <!-- Dropdown Menu -->
+                    <div id="user-dropdown-menu" class="user-dropdown-menu hidden" role="menu">
+                        <!-- Option 1: My Stats -->
+                        <button class="dropdown-item" id="menu-btn-stats" type="button" role="menuitem">
+                            <span class="dropdown-item-icon">📊</span>
+                            <span class="dropdown-item-label">My Stats</span>
+                        </button>
+
+                        <!-- Divider -->
+                        <div class="dropdown-divider"></div>
+
+                        <!-- Option 2: Logout -->
+                        <button class="dropdown-item logout-item" id="menu-btn-logout" type="button" role="menuitem">
+                            <span class="dropdown-item-icon">🚪</span>
+                            <span class="dropdown-item-label">Logout</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="connection-status">
+                    <span id="connection-dot" class="dot disconnected"></span>
+                    <span id="connection-label">Offline</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Notification / Alert Banner -->
+        <div id="alert-banner" class="alert-banner hidden"></div>
+
+        <!-- SCREEN 0: Login Screen (Minimal & Elegant Translucent Glass Card) -->
+        <section id="screen-login" class="screen active">
+            <!-- Fullscreen Photographic Racetrack Background (Theme Mapped) -->
+            <div class="auth-bg-backdrop" aria-hidden="true"></div>
+
+            <div class="login-wrapper">
+                <div class="card auth-glass-card login-card">
+                    <!-- Heading -->
+                    <div class="login-header">
+                        <h1 class="login-title">Sign in</h1>
+                        <p class="login-subtitle">Welcome back to TypeVerse</p>
+                    </div>
+
+                    <!-- Alert message container -->
+                    <div id="login-alert" class="alert-banner hidden"></div>
+
+                    <!-- Login Form -->
+                    <form id="form-login" action="javascript:void(0);" method="POST">
+                        <div class="form-group">
+                            <label for="login-identifier">Username or Email</label>
+                            <input type="text" id="login-identifier" name="usernameOrEmail" placeholder="e.g. testuser"
+                                autocomplete="username" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="login-password">Password</label>
+                            <input type="password" id="login-password" name="password" placeholder="Enter your password"
+                                autocomplete="current-password" required>
+                        </div>
+
+                        <button type="submit" id="btn-login-submit" class="btn btn-primary btn-block">Sign In</button>
+                    </form>
+
+                    <!-- Footer Link -->
+                    <p class="login-footer-text">
+                        Don't have an account? <a href="#" id="link-to-signup">Sign up</a>
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- SCREEN 0b: Signup Screen (Matching Translucent Glass Card Design) -->
+        <section id="screen-signup" class="screen">
+            <!-- Fullscreen Photographic Racetrack Background (Theme Mapped) -->
+            <div class="auth-bg-backdrop" aria-hidden="true"></div>
+
+            <div class="signup-wrapper">
+                <div class="card auth-glass-card signup-card">
+                    <!-- Heading -->
+                    <div class="login-header">
+                        <h1 class="login-title">Sign up</h1>
+                        <p class="login-subtitle">Create your TypeVerse account</p>
+                    </div>
+
+                    <div id="signup-alert" class="alert-banner hidden" style="margin-bottom: 16px;"></div>
+
+                    <form id="form-signup" action="javascript:void(0);" method="POST">
+                        <div class="form-group">
+                            <label for="signup-username">Username</label>
+                            <input type="text" id="signup-username" name="username"
+                                placeholder="e.g. speedracer (letters, numbers, _)" autocomplete="username" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="signup-email">Email Address</label>
+                            <input type="email" id="signup-email" name="email" placeholder="e.g. racer@example.com"
+                                autocomplete="email" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="signup-password">Password</label>
+                            <input type="password" id="signup-password" name="password"
+                                placeholder="At least 6 characters" autocomplete="new-password" required>
+                        </div>
+
+                        <button type="submit" id="btn-signup-submit" class="btn btn-primary btn-block">Create Account</button>
+                    </form>
+
+                    <p class="login-footer-text">
+                        Already have an account? <a href="#" id="link-to-login">Sign in</a>
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- SCREEN 1: Home Screen / Dashboard -->
+        <section id="screen-home" class="screen">
+            <!-- Fullscreen Photographic Racetrack Background (Theme Mapped) -->
+            <div class="auth-bg-backdrop" aria-hidden="true"></div>
+
+            <div class="hero-section">
+                <h1>ENTER THE PADDOCK.</h1>
+                <p class="subtitle">CREATE A GRID. SHARE THE CODE. RACE EVERY KEYSTROKE.</p>
+            </div>
+
+            <div class="cards-grid">
+                <!-- Create Room Card -->
+                <div class="card auth-glass-card">
+                    <div class="card-icon" title="TypeVerse Keyboard Grid">⌨️</div>
+                    <h2>Create a Race Room</h2>
+                    <p class="card-desc">Set your lobby capacity and invite your friends with a room code.</p>
+
+                    <div class="form-group">
+                        <label for="create-name">Your Display Name</label>
+                        <input type="text" id="create-name" placeholder="e.g. SpeedDemon" maxlength="20">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="create-capacity">Max Racers (<span id="capacity-display">4</span> players)</label>
+                        <input type="range" id="create-capacity" min="2" max="10" value="4">
+                    </div>
+
+                    <button id="btn-create-room" class="btn btn-primary btn-block">Create Room</button>
+                </div>
+
+                <!-- Join Room Card -->
+                <div class="card auth-glass-card">
+                    <div class="card-icon">🎯</div>
+                    <h2>Join Existing Room</h2>
+                    <p class="card-desc">Enter the room code shared by your race host.</p>
+
+                    <div class="form-group">
+                        <label for="join-name">Your Display Name</label>
+                        <input type="text" id="join-name" placeholder="e.g. FastFingers" maxlength="20">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="join-code">Room Code</label>
+                        <input type="text" id="join-code" placeholder="e.g. TR4928" maxlength="10"
+                            style="text-transform: uppercase;">
+                        <div id="join-error" class="field-error-message hidden" role="alert"></div>
+                    </div>
+
+                    <button id="btn-join-room" class="btn btn-secondary btn-block">Join Room</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- SCREEN: Dedicated Player Profile & Statistics Page -->
+        <section id="screen-stats" class="screen">
+            <div class="stats-page-header">
+                <div class="stats-header-titles">
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <span style="font-size: 1.8rem;">📊</span>
+                        <h1>Player Statistics & Race History</h1>
+                    </div>
+                    <p class="subtitle" style="margin-top: 4px;">Career metrics, speed progression, and race history for
+                        <strong id="stats-header-username" style="color: var(--primary);">Player</strong></p>
+                </div>
+                <div class="stats-header-actions">
+                    <button id="btn-stats-refresh" class="btn btn-secondary"
+                        style="padding: 8px 16px; font-size: 0.88rem;" title="Refresh stats">🔄 Refresh</button>
+                    <button id="btn-stats-back" class="btn btn-primary" style="padding: 8px 18px; font-size: 0.88rem;">←
+                        Back to Dashboard</button>
+                </div>
+            </div>
+
+            <!-- Career Statistics Cards -->
+            <div class="stats-cards-grid">
+                <div class="card stat-card">
+                    <span class="stat-card-label">Total Races</span>
+                    <div id="stat-total-races" class="stat-card-value text-primary">0</div>
+                </div>
+                <div class="card stat-card">
+                    <span class="stat-card-label">Wins</span>
+                    <div id="stat-total-wins" class="stat-card-value text-accent">0</div>
+                </div>
+                <div class="card stat-card">
+                    <span class="stat-card-label">Losses</span>
+                    <div id="stat-total-losses" class="stat-card-value text-danger">0</div>
+                </div>
+                <div class="card stat-card">
+                    <span class="stat-card-label">Best WPM</span>
+                    <div id="stat-best-wpm" class="stat-card-value text-gold">0.0</div>
+                </div>
+                <div class="card stat-card">
+                    <span class="stat-card-label">Average WPM</span>
+                    <div id="stat-avg-wpm" class="stat-card-value text-default">0.0</div>
+                </div>
+                <div class="card stat-card">
+                    <span class="stat-card-label">Accuracy</span>
+                    <div id="stat-avg-accuracy" class="stat-card-value text-default">0%</div>
+                </div>
+            </div>
+
+            <!-- Previous Race Results Table -->
+            <div class="card history-table-card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                    <h3 style="font-size: 1.15rem; margin: 0;">Recent Race History</h3>
+                    <span style="font-size: 0.85rem; color: var(--text-muted);">Results recorded permanently on the
+                        backend</span>
+                </div>
+                <div id="history-loading" class="history-loading" style="display: none;">
+                    <div class="spinner" style="margin: 0 auto 10px;"></div>
+                    <p>Loading race history...</p>
+                </div>
+                <div id="history-empty" class="history-empty">
+                    No races completed yet. Join or create a room to play your first race!
+                </div>
+                <div id="history-table-container" style="overflow-x: auto; display: none;">
+                    <table class="standings-table" style="margin-bottom: 0;">
+                        <thead>
+                            <tr>
+                                <th>Race #</th>
+                                <th>Rank</th>
+                                <th>Result</th>
+                                <th>Speed</th>
+                                <th>Accuracy</th>
+                                <th>Progress</th>
+                                <th>Completed</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-tbody">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- SCREEN 2: Lobby Screen -->
+        <section id="screen-lobby" class="screen">
+            <!-- Fullscreen Photographic Racetrack Background (Theme Mapped) -->
+            <div class="auth-bg-backdrop" aria-hidden="true"></div>
+
+            <div class="lobby-header">
+                <div class="room-code-badge">
+                    <span class="label">ROOM CODE:</span>
+                    <span id="lobby-room-code" class="code">------</span>
+                    <button id="btn-copy-code" class="btn-icon" title="Copy Room Code">📋</button>
+                </div>
+                <div class="occupancy-badge">
+                    <span class="label">RACERS:</span>
+                    <span id="lobby-occupancy" class="occupancy">0 / 0</span>
+                </div>
+            </div>
+
+            <div class="lobby-content">
+                <div class="card">
+                    <h3>Racers in Lobby</h3>
+                    <div id="roster-list" class="roster-list">
+                        <!-- Dynamically filled with player items -->
+                    </div>
+                </div>
+
+                <div class="lobby-actions">
+                    <div id="host-controls" class="host-controls hidden">
+                        <p class="lobby-hint">You are the Room Host. You can start the race once at least 2 players have
+                            joined.</p>
+                        <div
+                            style="display: flex; gap: 12px; justify-content: center; align-items: center; flex-wrap: wrap;">
+                            <button id="btn-start-race" class="btn btn-accent btn-large" disabled>Start Race</button>
+                            <button id="btn-leave-lobby-host" class="btn btn-outline" type="button"
+                                style="padding: 12px 24px;">Leave Room</button>
+                        </div>
+                    </div>
+                    <div id="waiting-controls" class="waiting-controls">
+                        <div class="spinner"></div>
+                        <p>Waiting for the host to start the race...</p>
+                        <button id="btn-leave-lobby-guest" class="btn btn-outline btn-small" type="button"
+                            style="margin-top: 10px;">Leave Room</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Starting Grid Lineup in Lobby -->
+            <div class="card" style="margin-top: 24px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                    <div>
+                        <h3 style="margin: 0; font-size: 1.15rem; display: flex; align-items: center; gap: 8px;">
+                            🏁 Starting Grid (<span id="lobby-lane-count">0</span> Racers Ready)
+                        </h3>
+                        <p style="margin: 4px 0 0; color: var(--text-muted); font-size: 0.85rem;">
+                            Track lanes dynamically adjust as racers join or leave the room
+                        </p>
+                    </div>
+                    <span
+                        style="background: rgba(16, 185, 129, 0.15); color: var(--accent); padding: 4px 10px; border-radius: 6px; font-size: 0.8rem; font-weight: var(--font-weight-bold); border: 1px solid rgba(16, 185, 129, 0.3);">
+                        ● LIVE GRID
+                    </span>
+                </div>
+                <div id="lobby-track-container" class="track-container">
+                    <!-- Dynamic Lanes injected here -->
+                </div>
+            </div>
+        </section>
+
+        <!-- SCREEN 3: Race Screen -->
+        <section id="screen-race" class="screen">
+            <!-- Fullscreen Photographic Racetrack Background (Theme Mapped) -->
+            <div class="auth-bg-backdrop" aria-hidden="true"></div>
+
+            <!-- Visual Countdown Overlay -->
+            <div id="countdown-overlay" class="countdown-overlay hidden">
+                <div id="countdown-number" class="countdown-number">3</div>
+            </div>
+
+            <!-- Race Tracks Area -->
+            <div id="track-container" class="track-container">
+                <!-- Dynamic Lanes injected here by RaceUI.setupRace -->
+            </div>
+
+            <!-- Race Typing Section -->
+            <div class="race-typing-container">
+                <div class="race-stats-bar">
+                    <div class="stat-pill"><span class="label">Speed:</span> <span id="stat-wpm" class="val">0</span>
+                        WPM</div>
+                    <div class="stat-pill"><span class="label">Accuracy:</span> <span id="stat-acc"
+                            class="val">100</span>%</div>
+                    <div class="stat-pill"><span class="label">Progress:</span> <span id="stat-prog"
+                            class="val">0</span>%</div>
+                </div>
+
+                <!-- Text to type with real-time character highlights -->
+                <div id="sentence-display" class="sentence-display">
+                    <span id="text-typed" class="text-typed"></span><span id="text-current"
+                        class="text-current"></span><span id="text-remaining" class="text-remaining"></span>
+                </div>
+
+                <!-- Typing Input -->
+                <div class="input-container">
+                    <input type="text" id="typing-input" class="typing-input"
+                        placeholder="Start typing here when countdown finishes..." autocomplete="off" autocorrect="off"
+                        autocapitalize="off" spellcheck="false" disabled>
+                    <div id="paste-warning" class="paste-warning hidden" role="alert" aria-live="assertive">
+                        <span class="paste-warning-icon">🚫</span>
+                        <span class="paste-warning-text">Pasting is disabled. Type to race!</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SCREEN 4: Result Screen -->
+        <section id="screen-result" class="screen">
+            <div class="result-header">
+                <div class="trophy">🏆</div>
+                <h1 id="winner-announcement">Race Finished!</h1>
+                <p id="winner-subtitle" class="subtitle">Here are the final standings:</p>
+            </div>
+
+            <div class="card result-card">
+                <table class="standings-table">
+                    <thead>
+                        <tr>
+                            <th>Rank</th>
+                            <th>Racer</th>
+                            <th>Progress</th>
+                            <th>Speed</th>
+                            <th>Accuracy</th>
+                        </tr>
+                    </thead>
+                    <tbody id="standings-tbody">
+                        <!-- Populated dynamically -->
+                    </tbody>
+                </table>
+
+                <div class="result-actions">
+                    <button id="btn-return-home" class="btn btn-primary btn-large">Return to Home</button>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Scripts with Cache-Busting Version Strings -->
+    <script src="js/config.js?v=20261107_5"></script>
+    <script src="js/api.js?v=20261107_5"></script>
+    <script src="js/websocket.js?v=20261107_5"></script>
+    <script src="js/race.js?v=20261115_3"></script>
+    <script src="js/room.js?v=20261107_5"></script>
+    <script src="js/app.js?v=20261115_4"></script>
+</body>
+
+</html>
