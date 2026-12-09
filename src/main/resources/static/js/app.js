@@ -735,10 +735,23 @@ function initUI() {
     const btnStartRace = document.getElementById('btn-start-race');
     if (btnStartRace) {
         btnStartRace.addEventListener('click', async () => {
+            if (btnStartRace.disabled) return;
+            const originalLabel = btnStartRace.textContent;
+            btnStartRace.disabled = true;
+            btnStartRace.textContent = 'Starting Race...';
             try {
                 await Api.startRace(AppState.roomCode, AppState.playerToken);
             } catch (err) {
                 showAlert(err.message, 'error');
+                btnStartRace.disabled = false;
+                btnStartRace.textContent = originalLabel;
+            } finally {
+                setTimeout(() => {
+                    if (AppState.currentScreen === 'screen-lobby') {
+                        btnStartRace.disabled = false;
+                        btnStartRace.textContent = originalLabel;
+                    }
+                }, 4000);
             }
         });
     }
@@ -787,9 +800,7 @@ function initUI() {
             if (isPasteKey) {
                 e.preventDefault();
                 showPasteWarning();
-                return;
             }
-            RaceUI.handleKeyInput(e);
         });
 
         // 2. Clipboard paste event (Right-click Paste, browser menu, mobile long-press paste)

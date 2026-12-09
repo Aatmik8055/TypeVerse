@@ -70,9 +70,7 @@ public class RaceWebSocketHandler extends TextWebSocketHandler {
         if (roomCode != null) {
             bindSessionToRoom(session, roomCode, playerId, userId);
         } else {
-            try {
-                session.sendMessage(new TextMessage("{\"event\":\"CONNECTED\",\"status\":\"OK\"}"));
-            } catch (IOException ignored) {}
+            sessionRegistry.sendSafe(session, new TextMessage("{\"event\":\"CONNECTED\",\"status\":\"OK\"}"));
         }
     }
 
@@ -134,7 +132,7 @@ public class RaceWebSocketHandler extends TextWebSocketHandler {
                     raceService.processTypingInput(playerId, typingInput);
                 }
             } else if ("PING".equalsIgnoreCase(event)) {
-                session.sendMessage(new TextMessage("{\"event\":\"PONG\"}"));
+                sessionRegistry.sendSafe(session, new TextMessage("{\"event\":\"PONG\"}"));
             } else if ("LEAVE_ROOM".equalsIgnoreCase(event)) {
                 log.info("Player {} requested to leave room {} via WebSocket", playerId, roomCode);
                 if (roomCode != null && playerId != null) {
@@ -156,9 +154,7 @@ public class RaceWebSocketHandler extends TextWebSocketHandler {
         Optional<ActiveRoomState> roomOpt = activeRoomStore.getRoom(codeUpper);
         if (roomOpt.isEmpty() || roomOpt.get().isTerminated() || roomOpt.get().getStatus() == RoomStatus.CANCELLED) {
             log.warn("Cannot subscribe session {} to dead/cancelled room {}", session.getId(), codeUpper);
-            try {
-                session.sendMessage(new TextMessage("{\"event\":\"ERROR\",\"message\":\"Room no longer exists\"}"));
-            } catch (Exception ignored) {}
+            sessionRegistry.sendSafe(session, new TextMessage("{\"event\":\"ERROR\",\"message\":\"Room no longer exists\"}"));
             return;
         }
 
@@ -183,9 +179,7 @@ public class RaceWebSocketHandler extends TextWebSocketHandler {
             activeRoom.bindSession(resolvedPlayerId, session.getId());
 
             log.info("Session {} subscribed to room {} as player {}", session.getId(), codeUpper, resolvedPlayerId);
-            try {
-                session.sendMessage(new TextMessage("{\"event\":\"ROOM_SUBSCRIBED\",\"roomCode\":\"" + codeUpper + "\",\"playerId\":\"" + resolvedPlayerId + "\"}"));
-            } catch (Exception ignored) {}
+            sessionRegistry.sendSafe(session, new TextMessage("{\"event\":\"ROOM_SUBSCRIBED\",\"roomCode\":\"" + codeUpper + "\",\"playerId\":\"" + resolvedPlayerId + "\"}"));
 
             roomService.broadcastRoomState(codeUpper);
         } else {
@@ -204,9 +198,7 @@ public class RaceWebSocketHandler extends TextWebSocketHandler {
                 }
             });
             log.info("Session {} unsubscribed from room {}", session.getId(), roomCode);
-            try {
-                session.sendMessage(new TextMessage("{\"event\":\"ROOM_UNSUBSCRIBED\",\"roomCode\":\"" + roomCode + "\"}"));
-            } catch (Exception ignored) {}
+            sessionRegistry.sendSafe(session, new TextMessage("{\"event\":\"ROOM_UNSUBSCRIBED\",\"roomCode\":\"" + roomCode + "\"}"));
         }
     }
 

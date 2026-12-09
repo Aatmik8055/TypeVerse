@@ -82,24 +82,24 @@ public class RaceService {
         ActiveRoomState roomState = activeRoomStore.getRoom(codeUpper)
                 .orElseThrow(() -> new ResourceNotFoundException("Active room not found: " + codeUpper));
 
-        Room dbRoom = roomRepository.findByRoomCode(codeUpper).orElse(null);
-        if (dbRoom != null && playerRepository != null && roomState.getHostUserId() == null) {
-            playerRepository.findByRoomIdOrderByJoinedAtAsc(dbRoom.getId()).stream()
-                    .filter(Player::isHost)
-                    .findFirst()
-                    .ifPresent(hostP -> {
-                        if (hostP.getUserId() != null) {
-                            roomState.setHostUserId(hostP.getUserId());
-                        }
-                    });
-        }
-
         boolean isHostByPlayerId = (requestingPlayerId != null && requestingPlayerId.equals(roomState.getHostPlayerId()));
         boolean isHostByUserId = (requestingUserId != null && roomState.getHostUserId() != null && requestingUserId.equals(roomState.getHostUserId()));
 
+        Room dbRoom = null;
         boolean isHostInDb = false;
         if (!isHostByPlayerId && !isHostByUserId) {
+            dbRoom = roomRepository.findByRoomCode(codeUpper).orElse(null);
             if (dbRoom != null && playerRepository != null) {
+                if (roomState.getHostUserId() == null) {
+                    playerRepository.findByRoomIdOrderByJoinedAtAsc(dbRoom.getId()).stream()
+                            .filter(Player::isHost)
+                            .findFirst()
+                            .ifPresent(hostP -> {
+                                if (hostP.getUserId() != null) {
+                                    roomState.setHostUserId(hostP.getUserId());
+                                }
+                            });
+                }
                 if (requestingUserId != null) {
                     isHostInDb = playerRepository.findByRoomIdOrderByJoinedAtAsc(dbRoom.getId()).stream()
                             .anyMatch(p -> p.isHost() && requestingUserId.equals(p.getUserId()));

@@ -237,13 +237,13 @@ class WebSocketConnectionManager {
             this.reconnectAttempts = 0;
             this._setState(ConnectionState.CONNECTED);
 
-            // Heartbeat ping every 10s
+            // Heartbeat ping every 20s to keep proxy tunnel alive without flooding socket
             if (this.pingInterval) clearInterval(this.pingInterval);
             this.pingInterval = setInterval(() => {
                 if (this.socket && this.socket.readyState === WebSocket.OPEN) {
                     this.socket.send(JSON.stringify({ event: 'PING' }));
                 }
-            }, 10000);
+            }, 20000);
 
             // Restore room subscription if active
             if (this.roomSubscription && this.roomSubscription.roomCode) {
@@ -289,9 +289,6 @@ class WebSocketConnectionManager {
 
         this.socket.onerror = (err) => {
             console.error('[WebSocketManager] Socket error encountered:', err);
-            if (!this.intentionalClose) {
-                this._scheduleReconnect();
-            }
         };
     }
 

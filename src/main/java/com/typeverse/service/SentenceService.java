@@ -17,6 +17,7 @@ public class SentenceService {
     private static final Logger log = LoggerFactory.getLogger(SentenceService.class);
 
     private final SentenceRepository sentenceRepository;
+    private volatile List<Sentence> cachedSentences = List.of();
 
     private static final List<String> DEFAULT_SENTENCES = List.of(
             "The quick brown fox jumps over the lazy dog while the autumn wind gently rustles through the golden trees.",
@@ -51,6 +52,7 @@ public class SentenceService {
                 }
                 log.info("Seeded {} sentences successfully.", DEFAULT_SENTENCES.size());
             }
+            cachedSentences = List.copyOf(sentenceRepository.findAll());
         } catch (Exception e) {
             log.warn("Database initialization check deferred: {}", e.getMessage());
         }
@@ -58,12 +60,17 @@ public class SentenceService {
 
     @Transactional(readOnly = true)
     public Sentence getRandomSentence() {
-        return sentenceRepository.findRandomSentence().orElseGet(() -> {
-            List<Sentence> all = sentenceRepository.findAll();
-            if (!all.isEmpty()) {
-                int randomIndex = ThreadLocalRandom.current().nextInt(all.size());
-                return all.get(randomIndex);
+        List<Sentence> snapshot = cachedSentences;
+        if (snapshot.isEmpty()) {
+            snapshot = sentenceRepository.findAll();
+            if (!snapshot.isEmpty()) {
+                cachedSentences = List.copyOf(snapshot);
             }
+        }
+        if (!snapshot.isEmpty()) {
+            return snapshot.get(ThreadLocalRandom.current().nextInt(snapshot.size()));
+        }
+        return sentenceRepository.findRandomSentence().orElseGet(() -> {
             int randomIndex = ThreadLocalRandom.current().nextInt(DEFAULT_SENTENCES.size());
             return new Sentence(DEFAULT_SENTENCES.get(randomIndex));
         });

@@ -8,6 +8,9 @@ const RaceUI = {
     sequenceCounter: 0,
     racerLanes: new Map(), // playerId -> { car, roadSurface, statsEl, carWidth }
     isRacing: false,
+    lastBufferSendAt: 0,
+    bufferSendTimer: null,
+    pendingBufferValue: null,
 
     // Distinct color palette matching visual reference
     CAR_COLORS: [
@@ -184,6 +187,13 @@ const RaceUI = {
         this.currentRaceId = raceStartData.raceId;
         this.sequenceCounter = 0;
         this.isRacing = false;
+        this.lastBufferSendAt = 0;
+        this.localCorrectChars = 0;
+        this.pendingBufferValue = null;
+        if (this.bufferSendTimer) {
+            clearTimeout(this.bufferSendTimer);
+            this.bufferSendTimer = null;
+        }
 
         // Render Sentence
         this.updateSentenceDisplay(0);
@@ -309,7 +319,9 @@ const RaceUI = {
             document.getElementById('stat-wpm').textContent = Math.round(data.wpm);
             document.getElementById('stat-acc').textContent = Math.round(data.accuracy);
             document.getElementById('stat-prog').textContent = Math.round(data.progress * 100);
-            this.updateSentenceDisplay(data.correctCharacters);
+            if (!this.isRacing || data.correctCharacters >= (this.localCorrectChars || 0)) {
+                this.updateSentenceDisplay(data.correctCharacters);
+            }
         }
     },
 
@@ -325,12 +337,55 @@ const RaceUI = {
 
     handleBufferInput(value) {
         if (!this.isRacing) return;
-        this.sequenceCounter++;
-        raceWs.sendTypingInput(this.currentRaceId, this.sequenceCounter, value, 'BUFFER');
+
+        // Instant local character highlight so fast typists see zero visual lag
+        let localMatch = 0;
+        const limit = Math.min(this.targetSentence.length, value.length);
+        while (localMatch < limit && this.targetSentence.charAt(localMatch) === value.charAt(localMatch)) {
+            localMatch++;
+        }
+        this.localCorrectChars = localMatch;
+        this.updateSentenceDisplay(localMatch);
+
+        const now = Date.now();
+        const isCompletion = value.length >= this.targetSentence.length && localMatch >= this.targetSentence.length;
+        const flushSend = (buf) => {
+            this.lastBufferSendAt = Date.now();
+            this.sequenceCounter++;
+            raceWs.sendTypingInput(this.currentRaceId, this.sequenceCounter, buf, 'BUFFER');
+        };
+
+        if (isCompletion || (now - this.lastBufferSendAt) >= 45) {
+            if (this.bufferSendTimer) {
+                clearTimeout(this.bufferSendTimer);
+                this.bufferSendTimer = null;
+            }
+            this.pendingBufferValue = null;
+            flushSend(value);
+            return;
+        }
+
+        this.pendingBufferValue = value;
+        if (!this.bufferSendTimer) {
+            const delay = Math.max(10, 45 - (now - this.lastBufferSendAt));
+            this.bufferSendTimer = setTimeout(() => {
+                this.bufferSendTimer = null;
+                if (this.isRacing && this.pendingBufferValue !== null) {
+                    const latest = this.pendingBufferValue;
+                    this.pendingBufferValue = null;
+                    flushSend(latest);
+                }
+            }, delay);
+        }
     },
 
     renderResults(finishedData) {
         this.isRacing = false;
+        if (this.bufferSendTimer) {
+            clearTimeout(this.bufferSendTimer);
+            this.bufferSendTimer = null;
+        }
+        this.pendingBufferValue = null;
         const inputEl = document.getElementById('typing-input');
         inputEl.disabled = true;
 

@@ -3,8 +3,10 @@ package com.typeverse.websocket;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
+import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
 
+import java.io.IOException;
 import java.util.Collections;
 import java.util.Map;
 import java.util.Optional;
@@ -63,5 +65,26 @@ public class WebSocketSessionRegistry {
 
     public Optional<SessionMeta> getSessionMeta(String sessionId) {
         return Optional.ofNullable(sessionIndex.get(sessionId));
+    }
+
+    /**
+     * Thread-safe WebSocket send synchronized per session to prevent Tomcat TEXT_PARTIAL_WRITING crashes.
+     */
+    public boolean sendSafe(WebSocketSession session, TextMessage message) {
+        if (session == null || message == null || !session.isOpen()) {
+            return false;
+        }
+        try {
+            synchronized (session) {
+                if (!session.isOpen()) {
+                    return false;
+                }
+                session.sendMessage(message);
+                return true;
+            }
+        } catch (IllegalStateException | IOException e) {
+            log.debug("Failed to deliver WebSocket message to session {}: {}", session.getId(), e.getMessage());
+            return false;
+        }
     }
 }

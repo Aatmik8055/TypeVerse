@@ -7,7 +7,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
 
-import java.io.IOException;
 import java.util.Set;
 
 @Service
@@ -41,18 +40,10 @@ public class RoomBroadcastService {
         try {
             String json = objectMapper.writeValueAsString(payload);
             TextMessage message = new TextMessage(json);
-            log.info("BROADCAST: Delivering message to {} sessions in room {}", sessions.size(), codeUpper);
+            log.debug("BROADCAST: Delivering message to {} sessions in room {}", sessions.size(), codeUpper);
 
             for (WebSocketSession session : sessions) {
-                if (session.isOpen()) {
-                    try {
-                        synchronized (session) {
-                            session.sendMessage(message);
-                        }
-                    } catch (IOException e) {
-                        log.warn("Failed to deliver WebSocket message to session {}: {}", session.getId(), e.getMessage());
-                    }
-                }
+                sessionRegistry.sendSafe(session, message);
             }
         } catch (Exception e) {
             log.error("Failed to serialize or broadcast message to room {}: ", codeUpper, e);
