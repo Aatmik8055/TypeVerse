@@ -189,6 +189,7 @@ const RaceUI = {
         this.isRacing = false;
         this.lastBufferSendAt = 0;
         this.localCorrectChars = 0;
+        this.localErrorChars = 0;
         this.pendingBufferValue = null;
         if (this.bufferSendTimer) {
             clearTimeout(this.bufferSendTimer);
@@ -206,7 +207,7 @@ const RaceUI = {
         const inputEl = document.getElementById('typing-input');
         inputEl.value = '';
         inputEl.disabled = true;
-        inputEl.classList.remove('paste-blocked');
+        inputEl.classList.remove('paste-blocked', 'input-error');
         const pasteWarn = document.getElementById('paste-warning');
         if (pasteWarn) pasteWarn.classList.add('hidden');
 
@@ -280,20 +281,29 @@ const RaceUI = {
         inputEl.focus();
     },
 
-    updateSentenceDisplay(correctIndex) {
+    updateSentenceDisplay(correctIndex, errorLength = 0) {
         const typedSpan = document.getElementById('text-typed');
+        const wrongSpan = document.getElementById('text-wrong');
         const currentSpan = document.getElementById('text-current');
         const remainingSpan = document.getElementById('text-remaining');
 
         const typed = this.targetSentence.substring(0, correctIndex);
-        const current = (correctIndex < this.targetSentence.length) 
-            ? this.targetSentence.charAt(correctIndex) : '';
-        const remaining = (correctIndex + 1 < this.targetSentence.length) 
-            ? this.targetSentence.substring(correctIndex + 1) : '';
+        const wrongEnd = Math.min(this.targetSentence.length, correctIndex + Math.max(0, errorLength));
+        const wrong = this.targetSentence.substring(correctIndex, wrongEnd);
+        const current = (wrongEnd < this.targetSentence.length)
+            ? this.targetSentence.charAt(wrongEnd) : '';
+        const remaining = (wrongEnd + 1 < this.targetSentence.length)
+            ? this.targetSentence.substring(wrongEnd + 1) : '';
 
         typedSpan.textContent = typed;
+        if (wrongSpan) wrongSpan.textContent = wrong;
         currentSpan.textContent = current;
         remainingSpan.textContent = remaining;
+
+        const inputEl = document.getElementById('typing-input');
+        if (inputEl) {
+            inputEl.classList.toggle('input-error', this.isRacing && errorLength > 0);
+        }
     },
 
     /**
@@ -319,8 +329,8 @@ const RaceUI = {
             document.getElementById('stat-wpm').textContent = Math.round(data.wpm);
             document.getElementById('stat-acc').textContent = Math.round(data.accuracy);
             document.getElementById('stat-prog').textContent = Math.round(data.progress * 100);
-            if (!this.isRacing || data.correctCharacters >= (this.localCorrectChars || 0)) {
-                this.updateSentenceDisplay(data.correctCharacters);
+            if (!this.isRacing || ((this.localErrorChars || 0) === 0 && data.correctCharacters >= (this.localCorrectChars || 0))) {
+                this.updateSentenceDisplay(data.correctCharacters, 0);
             }
         }
     },
@@ -344,8 +354,10 @@ const RaceUI = {
         while (localMatch < limit && this.targetSentence.charAt(localMatch) === value.charAt(localMatch)) {
             localMatch++;
         }
+        const errorLength = Math.max(0, value.length - localMatch);
         this.localCorrectChars = localMatch;
-        this.updateSentenceDisplay(localMatch);
+        this.localErrorChars = errorLength;
+        this.updateSentenceDisplay(localMatch, errorLength);
 
         const now = Date.now();
         const isCompletion = value.length >= this.targetSentence.length && localMatch >= this.targetSentence.length;
@@ -388,6 +400,7 @@ const RaceUI = {
         this.pendingBufferValue = null;
         const inputEl = document.getElementById('typing-input');
         inputEl.disabled = true;
+        inputEl.classList.remove('input-error');
 
         const winnerName = finishedData.winnerDisplayName || 'Winner';
         document.getElementById('winner-announcement').textContent = `🎉 ${winnerName} Wins!`;

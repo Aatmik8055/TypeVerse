@@ -1154,6 +1154,13 @@ input[type="password"]::-ms-clear {
     border-radius: 2px;
 }
 
+.text-wrong {
+    color: #ffffff;
+    background-color: rgba(239, 68, 68, 0.78);
+    border-radius: 2px;
+    text-decoration: underline rgba(254, 202, 202, 0.9);
+}
+
 .text-current {
     color: #fff;
     background-color: var(--primary);
@@ -1183,12 +1190,14 @@ input.typing-input, #typing-input, .typing-input {
     border-color: var(--accent);
 }
 
-.typing-input.paste-blocked {
+.typing-input.paste-blocked,
+.typing-input.input-error {
     border-color: #ef4444 !important;
     box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.3) !important;
 }
 
-[data-theme="light"] .typing-input.paste-blocked {
+[data-theme="light"] .typing-input.paste-blocked,
+[data-theme="light"] .typing-input.input-error {
     border-color: #dc2626 !important;
     box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.25) !important;
 }
