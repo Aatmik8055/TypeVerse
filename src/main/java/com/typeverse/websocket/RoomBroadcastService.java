@@ -31,22 +31,23 @@ public class RoomBroadcastService {
         }
 
         String codeUpper = roomCode.toUpperCase().trim();
+        String safeCode = codeUpper.replaceAll("[\\r\\n\\t]", "_");
         Set<WebSocketSession> sessions = sessionRegistry.getSessionsForRoom(codeUpper);
         if (sessions.isEmpty()) {
-            log.info("BROADCAST: No active WebSocket sessions found for room: {}", codeUpper);
+            log.info("BROADCAST: No active WebSocket sessions found for room: {}", safeCode);
             return;
         }
 
         try {
             String json = objectMapper.writeValueAsString(payload);
             TextMessage message = new TextMessage(json);
-            log.debug("BROADCAST: Delivering message to {} sessions in room {}", sessions.size(), codeUpper);
+            log.debug("BROADCAST: Delivering message to {} sessions in room {}", sessions.size(), safeCode);
 
             for (WebSocketSession session : sessions) {
                 sessionRegistry.sendSafe(session, message);
             }
         } catch (Exception e) {
-            log.error("Failed to serialize or broadcast message to room {}: ", codeUpper, e);
+            log.error("Failed to serialize or broadcast message to room {}: ", safeCode, e);
         }
     }
 }

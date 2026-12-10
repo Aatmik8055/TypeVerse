@@ -26,17 +26,20 @@ public class WebSocketSessionRegistry {
 
     // sessionId -> SessionMeta (fast reverse lookup when a socket disconnects)
     private final Map<String, SessionMeta> sessionIndex = new ConcurrentHashMap<>();
+    private final Map<String, Object> sessionLocks = new ConcurrentHashMap<>();
 
     public void register(String roomCode, String playerId, WebSocketSession session) {
         String codeUpper = roomCode.toUpperCase();
         roomSessions.computeIfAbsent(codeUpper, k -> new CopyOnWriteArraySet<>()).add(session);
         sessionIndex.put(session.getId(), new SessionMeta(codeUpper, playerId));
+        sessionLocks.putIfAbsent(session.getId(), new Object());
         int total = roomSessions.get(codeUpper).size();
         log.info("WebSocket session registered: {} (Player: {}, Room: {}, Total Active Sessions in Room: {})",
                 session.getId(), playerId, codeUpper, total);
     }
 
     public Optional<SessionMeta> unregister(WebSocketSession session) {
+        sessionLocks.remove(session.getId());
         SessionMeta meta = sessionIndex.remove(session.getId());
         if (meta != null) {
             Set<WebSocketSession> sessions = roomSessions.get(meta.roomCode());
@@ -74,9 +77,11 @@ public class WebSocketSessionRegistry {
         if (session == null || message == null || !session.isOpen()) {
             return false;
         }
+        Object lock = sessionLocks.computeIfAbsent(session.getId(), id -> new Object());
         try {
-            synchronized (session) {
+            synchronized (lock) {
                 if (!session.isOpen()) {
+                    sessionLocks.remove(session.getId());
                     return false;
                 }
                 session.sendMessage(message);

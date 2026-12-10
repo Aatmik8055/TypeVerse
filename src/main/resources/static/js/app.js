@@ -21,7 +21,7 @@ function startApp() {
     initUI();
     initUserDropdown();
     initWebSocket();
-    checkInitialAuth();
+    void checkInitialAuth();
 }
 
 if (document.readyState === 'loading') {
@@ -488,7 +488,7 @@ function initAuth() {
         formLogin.addEventListener('submit', (e) => {
             e.preventDefault();
             e.stopPropagation();
-            executeLogin();
+            void executeLogin();
         });
     }
 
@@ -499,7 +499,7 @@ function initAuth() {
                 formLogin.requestSubmit();
             } else {
                 e.preventDefault();
-                executeLogin();
+                void executeLogin();
             }
         });
     }
@@ -511,7 +511,7 @@ function initAuth() {
             if (formLogin && typeof formLogin.requestSubmit === 'function') {
                 formLogin.requestSubmit();
             } else {
-                executeLogin();
+                void executeLogin();
             }
         }
     };
@@ -526,7 +526,7 @@ function initAuth() {
         formSignup.addEventListener('submit', (e) => {
             e.preventDefault();
             e.stopPropagation();
-            executeSignup();
+            void executeSignup();
         });
     }
 
@@ -537,7 +537,7 @@ function initAuth() {
                 formSignup.requestSubmit();
             } else {
                 e.preventDefault();
-                executeSignup();
+                void executeSignup();
             }
         });
     }
@@ -726,6 +726,8 @@ function initUI() {
             if (AppState.roomCode) {
                 navigator.clipboard.writeText(AppState.roomCode).then(() => {
                     showAlert(`Copied ${AppState.roomCode} to clipboard!`, 'info');
+                }).catch(() => {
+                    showAlert('Could not copy room code automatically', 'error');
                 });
             }
         });
@@ -850,7 +852,7 @@ function initUI() {
     const btnRefreshHistory = document.getElementById('btn-refresh-history');
     if (btnRefreshHistory) {
         btnRefreshHistory.addEventListener('click', () => {
-            loadUserProfileAndHistory();
+            void loadUserProfileAndHistory();
         });
     }
 
@@ -866,7 +868,7 @@ function initUI() {
     const btnStatsRefresh = document.getElementById('btn-stats-refresh');
     if (btnStatsRefresh) {
         btnStatsRefresh.addEventListener('click', () => {
-            loadUserProfileAndHistory();
+            void loadUserProfileAndHistory();
         });
     }
 
@@ -941,7 +943,6 @@ function initUserDropdown() {
         btnStats.addEventListener('click', () => {
             closeDropdown();
             switchScreen('screen-stats');
-            loadUserProfileAndHistory();
         });
     }
 
@@ -1104,7 +1105,7 @@ function switchScreen(screenId, updateHistory = true) {
             }
         }
         if (screenId === 'screen-stats' && AppState.authToken) {
-            loadUserProfileAndHistory();
+            void loadUserProfileAndHistory();
         }
     }
 }

@@ -451,7 +451,9 @@
 
                 <!-- Typing Input -->
                 <div class="input-container">
+                    <label for="typing-input" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;">Type the race passage</label>
                     <input type="text" id="typing-input" class="typing-input"
+                        aria-label="Type the race passage"
                         placeholder="Start typing here when countdown finishes..." autocomplete="off" autocorrect="off"
                         autocapitalize="off" spellcheck="false" disabled>
                     <div id="paste-warning" class="paste-warning hidden" role="alert" aria-live="assertive">
@@ -496,11 +498,11 @@
 
     <!-- Scripts with Cache-Busting Version Strings -->
     <script src="js/config.js?v=20261107_5"></script>
-    <script src="js/api.js?v=20261107_5"></script>
+    <script src="js/api.js?v=20261210_1"></script>
     <script src="js/websocket.js?v=20261209_1"></script>
     <script src="js/race.js?v=20261209_2"></script>
     <script src="js/room.js?v=20261107_5"></script>
-    <script src="js/app.js?v=20261209_1"></script>
+    <script src="js/app.js?v=20261210_1"></script>
 </body>
 
 </html>

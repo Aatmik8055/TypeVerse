@@ -17,6 +17,7 @@ public class ActiveRoomState {
     private volatile String hostPlayerId;
     private volatile Long hostUserId;
     private volatile RoomStatus status;
+    private final Object stateLock = new Object();
     private final AtomicBoolean terminated = new AtomicBoolean(false);
     private final List<String> playerOrder = new CopyOnWriteArrayList<>();
     private final Map<String, String> playerDisplayNames = new ConcurrentHashMap<>();
@@ -50,6 +51,10 @@ public class ActiveRoomState {
 
     public boolean isTerminated() {
         return terminated.get();
+    }
+
+    public Object getStateLock() {
+        return stateLock;
     }
 
     public boolean markTerminated() {

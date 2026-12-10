@@ -15,6 +15,7 @@ import com.typeverse.websocket.RoomBroadcastService;
 import com.typeverse.websocket.WebSocketSessionRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
@@ -56,6 +57,12 @@ public class RoomService {
     private final ActiveRoomStore activeRoomStore;
     private final RoomBroadcastService broadcastService;
     private final WebSocketSessionRegistry sessionRegistry;
+    private ObjectProvider<RoomService> selfProvider;
+
+    @Autowired(required = false)
+    public void setSelfProvider(ObjectProvider<RoomService> selfProvider) {
+        this.selfProvider = selfProvider;
+    }
 
     public RoomService(RoomRepository roomRepository,
                        RoomCodeGenerator roomCodeGenerator,
@@ -133,8 +140,10 @@ public class RoomService {
                 roomCode, savedRoom.getId(), capacity, hostPlayer.getPlayerId(), resolvedDisplayName, userId);
         activeRoomStore.registerRoom(activeRoom);
 
+        String safeRoomCode = roomCode.replaceAll("[\\r\\n\\t]", "_");
+        String safeDisplayName = resolvedDisplayName.replaceAll("[\\r\\n\\t]", "_");
         log.info("[BACKEND {}] ROOM_CREATE: Room {} created by {} (UserId: {}, HostPlayerId: {}, Capacity: {})",
-                INSTANCE_ID, roomCode, resolvedDisplayName, userId, hostPlayer.getPlayerId(), capacity);
+                INSTANCE_ID, safeRoomCode, safeDisplayName, userId, hostPlayer.getPlayerId(), capacity);
 
         return new CreateRoomResponse(
                 roomCode,
@@ -173,7 +182,8 @@ public class RoomService {
                 String existingToken = guestTokenService.generateToken(pId, codeUpper, resolvedDisplayName, userId);
                 activeRoom.addPlayer(pId, resolvedDisplayName, userId);
                 broadcastRoomState(codeUpper);
-                log.info("User {} rejoined room {} as existing player {}", userId, codeUpper, pId);
+                String safeCode = codeUpper.replaceAll("[\\r\\n\\t]", "_");
+                log.info("User {} rejoined room {} as existing player {}", userId, safeCode, pId);
                 return new JoinRoomResponse(codeUpper, pId, existingToken, resolvedDisplayName, activeRoom.getStatus());
             }
         }
@@ -219,8 +229,10 @@ public class RoomService {
         // 6. Broadcast authoritative ROOM_UPDATE to all connected room members
         broadcastRoomState(codeUpper);
 
+        String safeCode = codeUpper.replaceAll("[\\r\\n\\t]", "_");
+        String safeName = player.getDisplayName() != null ? player.getDisplayName().replaceAll("[\\r\\n\\t]", "_") : "Racer";
         log.info("[BACKEND {}] ROOM_JOIN: Player {} joined room {} (Total: {}/{})",
-                INSTANCE_ID, player.getDisplayName(), codeUpper, activeRoom.getCurrentPlayerCount(), activeRoom.getMaxPlayers());
+                INSTANCE_ID, safeName, safeCode, activeRoom.getCurrentPlayerCount(), activeRoom.getMaxPlayers());
 
         return new JoinRoomResponse(
                 codeUpper,
@@ -308,6 +320,10 @@ public class RoomService {
 
     @Transactional
     public void leaveRoom(String roomCode, String playerId, Long userId) {
+        performLeaveRoom(roomCode, playerId, userId);
+    }
+
+    private void performLeaveRoom(String roomCode, String playerId, Long userId) {
         if (roomCode == null) return;
         String codeUpper = roomCode.toUpperCase().trim();
 
@@ -317,7 +333,7 @@ public class RoomService {
         }
         ActiveRoomState activeRoom = roomOpt.get();
 
-        synchronized (activeRoom) {
+        synchronized (activeRoom.getStateLock()) {
             if (activeRoom.isTerminated()) {
                 return;
             }
@@ -352,8 +368,11 @@ public class RoomService {
                 }
             }
 
+            String safeRemovedName = removedName != null ? removedName.replaceAll("[\\r\\n\\t]", "_") : "Player";
+            String safePlayerId = resolvedPlayerId.replaceAll("[\\r\\n\\t]", "_");
+            String safeCode = codeUpper.replaceAll("[\\r\\n\\t]", "_");
             log.info("[BACKEND {}] ROOM_LEAVE: Player {} ({}) left room {}. Remaining players: {}",
-                    INSTANCE_ID, removedName, resolvedPlayerId, codeUpper, activeRoom.getCurrentPlayerCount());
+                    INSTANCE_ID, safeRemovedName, safePlayerId, safeCode, activeRoom.getCurrentPlayerCount());
 
             if (activeRoom.getCurrentPlayerCount() == 0) {
                 terminateRoom(activeRoom);
@@ -383,7 +402,7 @@ public class RoomService {
         String codeUpper = roomCode.toUpperCase().trim();
 
         activeRoomStore.getRoom(codeUpper).ifPresent(activeRoom -> {
-            synchronized (activeRoom) {
+            synchronized (activeRoom.getStateLock()) {
                 if (activeRoom.isTerminated() || !activeRoom.hasPlayer(playerId)) {
                     return;
                 }
@@ -402,7 +421,7 @@ public class RoomService {
                                 if (!cur.hasSession(playerId)) {
                                     log.info("[BACKEND {}] GRACE EXPIRED: Evicting disconnected player {} from room {}",
                                             INSTANCE_ID, playerId, codeUpper);
-                                    leaveRoom(codeUpper, playerId, null);
+                                    evictDisconnectedPlayer(codeUpper, playerId);
                                 } else {
                                     log.info("[BACKEND {}] GRACE CANCELLED: Player {} reconnected to room {}!",
                                             INSTANCE_ID, playerId, codeUpper);
@@ -424,7 +443,7 @@ public class RoomService {
                         try {
                             Optional<ActiveRoomState> curOpt = activeRoomStore.getRoom(codeUpper);
                             if (curOpt.isPresent() && !curOpt.get().hasSession(playerId)) {
-                                leaveRoom(codeUpper, playerId, null);
+                                evictDisconnectedPlayer(codeUpper, playerId);
                             }
                         } catch (Exception e) {
                             log.error("[BACKEND {}] Error in finished room disconnect cleanup: ", INSTANCE_ID, e);
@@ -592,6 +611,15 @@ public class RoomService {
                 activeRoomStore.removeRoom(room.getRoomCode());
                 deletePlayersForRoom(room.getRoomId());
             }
+        }
+    }
+
+    private void evictDisconnectedPlayer(String codeUpper, String playerId) {
+        RoomService proxy = (selfProvider != null) ? selfProvider.getIfAvailable() : null;
+        if (proxy != null && proxy != this) {
+            proxy.leaveRoom(codeUpper, playerId, null);
+        } else {
+            performLeaveRoom(codeUpper, playerId, null);
         }
     }
 

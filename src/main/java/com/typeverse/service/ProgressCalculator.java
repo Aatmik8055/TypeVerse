@@ -4,6 +4,7 @@ import org.springframework.stereotype.Component;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 
 @Component
 public class ProgressCalculator {
@@ -30,7 +31,8 @@ public class ProgressCalculator {
             return 0.0;
         }
 
-        long secondsElapsed = Duration.between(startTime, currentTime).toSeconds();
+        ZoneId zone = ZoneId.systemDefault();
+        long secondsElapsed = Duration.between(startTime.atZone(zone), currentTime.atZone(zone)).toSeconds();
         if (secondsElapsed <= 0) {
             return 0.0;
         }

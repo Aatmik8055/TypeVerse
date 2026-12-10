@@ -66,8 +66,8 @@ public class ResultService {
                 return p1Winner ? -1 : 1;
             }
 
-            boolean p1Completed = p1.isFinished() || p1.getProgress() >= 1.0;
-            boolean p2Completed = p2.isFinished() || p2.getProgress() >= 1.0;
+            boolean p1Completed = p1.isFinished() || Double.compare(p1.getProgress(), 1.0) >= 0;
+            boolean p2Completed = p2.isFinished() || Double.compare(p2.getProgress(), 1.0) >= 0;
             if (p1Completed != p2Completed) {
                 return p1Completed ? -1 : 1;
             }

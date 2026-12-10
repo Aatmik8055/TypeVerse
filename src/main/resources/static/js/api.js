@@ -158,7 +158,7 @@ const Api = {
             response = await fetch(`${this.getBaseUrl()}/api/rooms`, {
                 method: 'POST',
                 headers: this.getHeaders(),
-                body: JSON.stringify({ displayName, maxPlayers: parseInt(maxPlayers, 10) })
+                body: JSON.stringify({ displayName, maxPlayers: Number.parseInt(maxPlayers, 10) })
             });
         } catch (netErr) {
             throw this.formatNetworkError('/api/rooms', netErr);

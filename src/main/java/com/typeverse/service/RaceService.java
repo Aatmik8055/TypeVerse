@@ -113,8 +113,10 @@ public class RaceService {
         }
 
         if (!isHostByPlayerId && !isHostByUserId && !isHostInDb) {
+            String safeCode = codeUpper.replaceAll("[\\r\\n\\t]", "_");
+            String safeReqPlayer = requestingPlayerId != null ? requestingPlayerId.replaceAll("[\\r\\n\\t]", "_") : "null";
             log.warn("Unauthorized startRace attempt for room {}: requestingPlayerId={}, requestingUserId={}, hostPlayerId={}, hostUserId={}",
-                    codeUpper, requestingPlayerId, requestingUserId, roomState.getHostPlayerId(), roomState.getHostUserId());
+                    safeCode, safeReqPlayer, requestingUserId, roomState.getHostPlayerId(), roomState.getHostUserId());
             throw new BusinessException("Only the room host can initiate race start");
         }
 
@@ -170,8 +172,9 @@ public class RaceService {
         );
         broadcastService.broadcastToRoom(codeUpper, startMessage);
 
+        String safeCode = codeUpper.replaceAll("[\\r\\n\\t]", "_");
         log.info("Race started for room {} (Race ID: {}, Sentence Length: {})",
-                codeUpper, savedRace.getId(), sentence.getCharacterCount());
+                safeCode, savedRace.getId(), sentence.getCharacterCount());
 
         return activeRace;
     }
