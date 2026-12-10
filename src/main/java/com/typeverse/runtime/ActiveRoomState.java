@@ -23,6 +23,7 @@ public class ActiveRoomState {
     private final Map<String, Long> playerUserIds = new ConcurrentHashMap<>();
     private final Map<String, String> playerSessions = new ConcurrentHashMap<>();
     private volatile ActiveRaceState activeRaceState;
+    private volatile long lastActivityMillis = System.currentTimeMillis();
 
     public ActiveRoomState(String roomCode, Long roomId, int maxPlayers, String hostPlayerId, String hostDisplayName) {
         this(roomCode, roomId, maxPlayers, hostPlayerId, hostDisplayName, null);
@@ -93,6 +94,7 @@ public class ActiveRoomState {
         if (playerDisplayNames.size() >= maxPlayers) {
             this.status = RoomStatus.READY;
         }
+        touch();
         return true;
     }
 
@@ -139,6 +141,7 @@ public class ActiveRoomState {
         if (playerDisplayNames.isEmpty()) {
             this.status = RoomStatus.CANCELLED;
         }
+        touch();
 
         return true;
     }
@@ -163,11 +166,25 @@ public class ActiveRoomState {
     public void bindSession(String playerId, String sessionId) {
         if (playerId != null && sessionId != null) {
             playerSessions.put(playerId, sessionId);
+            touch();
         }
     }
 
     public void unbindSession(String playerId) {
         playerSessions.remove(playerId);
+        touch();
+    }
+
+    public void touch() {
+        this.lastActivityMillis = System.currentTimeMillis();
+    }
+
+    public long getIdleMillis() {
+        return System.currentTimeMillis() - lastActivityMillis;
+    }
+
+    public int getBoundSessionCount() {
+        return playerSessions.size();
     }
 
     public boolean hasSession(String playerId) {
@@ -227,6 +244,7 @@ public class ActiveRoomState {
 
     public void setStatus(RoomStatus status) {
         this.status = status;
+        touch();
     }
 
     public Map<String, String> getPlayerDisplayNames() {

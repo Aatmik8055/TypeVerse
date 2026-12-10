@@ -3,6 +3,8 @@ package com.typeverse.runtime;
 import com.typeverse.entity.RoomStatus;
 import org.springframework.stereotype.Component;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
@@ -63,5 +65,9 @@ public class ActiveRoomStore {
                         entry.getValue().getCurrentPlayerCount() == 0
         );
         return activeRoomsByCode.size();
+    }
+
+    public Collection<ActiveRoomState> getAllRooms() {
+        return List.copyOf(activeRoomsByCode.values());
     }
 }

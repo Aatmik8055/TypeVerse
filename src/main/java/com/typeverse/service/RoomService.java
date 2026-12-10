@@ -16,11 +16,15 @@ import com.typeverse.websocket.WebSocketSessionRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.WebSocketSession;
 
+import java.time.LocalDateTime;
 import java.util.*;
 import java.util.concurrent.*;
 
@@ -272,9 +276,12 @@ public class RoomService {
 
         try {
             roomRepository.findByRoomCode(codeUpper).ifPresent(r -> {
-                r.setStatus(RoomStatus.CANCELLED);
-                roomRepository.save(r);
+                if (r.getStatus() != RoomStatus.FINISHED) {
+                    r.setStatus(RoomStatus.CANCELLED);
+                    roomRepository.save(r);
+                }
             });
+            deletePlayersForRoom(activeRoom.getRoomId());
         } catch (Exception e) {
             log.error("[BACKEND {}] Error updating room {} to CANCELLED in DB: {}", INSTANCE_ID, codeUpper, e.getMessage());
         }
@@ -429,8 +436,26 @@ public class RoomService {
                         prev.cancel(false);
                     }
                 } else {
-                    log.info("[BACKEND {}] Disconnect during active race for player {} in room {}",
-                            INSTANCE_ID, playerId, codeUpper);
+                    log.info("[BACKEND {}] Disconnect during active race for player {} in room {} (remaining WS sessions: {})",
+                            INSTANCE_ID, playerId, codeUpper, activeRoom.getBoundSessionCount());
+                    if (activeRoom.getBoundSessionCount() == 0) {
+                        String taskKey = codeUpper + ":ALL_OFFLINE";
+                        ScheduledFuture<?> future = disconnectScheduler.schedule(() -> {
+                            pendingDisconnectTasks.remove(taskKey);
+                            activeRoomStore.getRoom(codeUpper).ifPresent(cur -> {
+                                if (cur.getBoundSessionCount() == 0 && cur.getStatus() == RoomStatus.RUNNING) {
+                                    log.info("[BACKEND {}] All players abandoned running room {}. Cancelling.",
+                                            INSTANCE_ID, codeUpper);
+                                    terminateRoom(cur);
+                                }
+                            });
+                        }, 30, TimeUnit.SECONDS);
+
+                        ScheduledFuture<?> prev = pendingDisconnectTasks.put(taskKey, future);
+                        if (prev != null && !prev.isDone()) {
+                            prev.cancel(false);
+                        }
+                    }
                 }
             }
         });
@@ -522,5 +547,65 @@ public class RoomService {
         }
         activeRoomStore.registerRoom(recovered);
         return recovered;
+    }
+
+    /**
+     * Cleans up leftover empty or stale rooms in PostgreSQL once when the app starts.
+     */
+    @EventListener(ApplicationReadyEvent.class)
+    @Transactional
+    public void cleanupOrphanedRoomsOnStartup() {
+        try {
+            int emptyCancelled = roomRepository.cancelEmptyRooms();
+            int staleCancelled = roomRepository.cancelStaleRoomsBefore(LocalDateTime.now().minusMinutes(30));
+            int orphanedPlayers = (playerRepository != null) ? playerRepository.deleteOrphanedPlayersInClosedRooms() : 0;
+            if (emptyCancelled > 0 || staleCancelled > 0 || orphanedPlayers > 0) {
+                log.info("[BACKEND {}] Startup room cleanup: emptyCancelled={}, staleCancelled={}, orphanedPlayersDeleted={}",
+                        INSTANCE_ID, emptyCancelled, staleCancelled, orphanedPlayers);
+            }
+        } catch (Exception e) {
+            log.warn("[BACKEND {}] Startup room cleanup deferred: {}", INSTANCE_ID, e.getMessage());
+        }
+    }
+
+    /**
+     * Inspects only in-memory active rooms so Neon stays asleep whenever zero rooms are active.
+     */
+    @Scheduled(fixedDelay = 60_000)
+    public void reapIdleOrAbandonedRooms() {
+        for (ActiveRoomState room : activeRoomStore.getAllRooms()) {
+            if (room.isTerminated()) {
+                activeRoomStore.removeRoom(room.getRoomCode());
+                continue;
+            }
+            long idleMs = room.getIdleMillis();
+            boolean noPlayers = room.getCurrentPlayerCount() == 0;
+            boolean neverConnectedOrAbandoned = room.getBoundSessionCount() == 0 && idleMs > 60_000;
+            boolean idleLobbyExpired = (room.getStatus() == RoomStatus.WAITING || room.getStatus() == RoomStatus.READY)
+                    && idleMs > 15 * 60_000L;
+
+            if (noPlayers || neverConnectedOrAbandoned || idleLobbyExpired) {
+                log.info("[BACKEND {}] Reaping abandoned/idle room {} (players={}, wsSessions={}, idleMs={})",
+                        INSTANCE_ID, room.getRoomCode(), room.getCurrentPlayerCount(), room.getBoundSessionCount(), idleMs);
+                terminateRoom(room);
+            } else if (room.getStatus() == RoomStatus.FINISHED && idleMs > 5 * 60_000L) {
+                activeRoomStore.removeRoom(room.getRoomCode());
+                deletePlayersForRoom(room.getRoomId());
+            }
+        }
+    }
+
+    private void deletePlayersForRoom(Long roomId) {
+        if (playerRepository == null || roomId == null) {
+            return;
+        }
+        try {
+            List<Player> remaining = playerRepository.findByRoomIdOrderByJoinedAtAsc(roomId);
+            if (!remaining.isEmpty()) {
+                playerRepository.deleteAll(remaining);
+            }
+        } catch (Exception e) {
+            log.warn("[BACKEND {}] Could not clean up players for room {}: {}", INSTANCE_ID, roomId, e.getMessage());
+        }
     }
 }
